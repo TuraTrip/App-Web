@@ -1,5 +1,6 @@
 package com.TuraTrip.backend.controllers;
 
+import com.TuraTrip.backend.dtos.request.GoogleLoginRequest;
 import com.TuraTrip.backend.dtos.request.LoginRequest;
 import com.TuraTrip.backend.dtos.request.RegistroRequest;
 import com.TuraTrip.backend.dtos.response.AuthResponse;
@@ -36,6 +37,23 @@ public class AuthController {
         return ResponseEntity.ok(usuarioService.login(request));
     }
 
+    @PostMapping("/google")
+    public ResponseEntity<AuthResponse> google(
+            @Valid @RequestBody GoogleLoginRequest request) {
+        return ResponseEntity.ok(usuarioService.autenticarConGoogle(request.idToken()));
+    }
+
+    @PostMapping("/google/registro")
+    public ResponseEntity<AuthResponse> googleRegistro(
+            @Valid @RequestBody GoogleLoginRequest request) {
+        return ResponseEntity.ok(usuarioService.registrarConGoogle(request.idToken()));
+    }
+
+    @PostMapping("/google/login")
+    public ResponseEntity<AuthResponse> googleLogin(
+            @Valid @RequestBody GoogleLoginRequest request) {
+        return ResponseEntity.ok(usuarioService.loginConGoogle(request.idToken()));
+    }
     @GetMapping("/verificar")
     public ResponseEntity<MensajeResponse> verificarCuenta(
             @RequestParam("token") String token) {

@@ -11,6 +11,14 @@ public interface UsuarioService {
 
     AuthResponse login(LoginRequest request);
 
+    /** Inicia sesión o registra al usuario a partir de la credencial (id_token) de Google. */
+    AuthResponse autenticarConGoogle(String idToken);
+
+    /** Alias explícito de registro con Google (crea la cuenta si no existe). */
+    AuthResponse registrarConGoogle(String idToken);
+
+    /** Alias explícito de inicio de sesión con Google (exige que la cuenta exista). */
+    AuthResponse loginConGoogle(String idToken);
     void confirmarToken(String token);
 
     void solicitarRecuperacionClave(String correo);

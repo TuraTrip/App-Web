@@ -37,7 +37,51 @@ export function useAuthActions() {
     router.refresh();
   };
 
-  const registro = async (data: RegistroPayload) => {
+  const loginConGoogle = async (idToken: string) => {
+    const res = await authService.loginConGoogle(idToken);
+
+    setAuth(res.token, res.usuario);
+
+    const roles = res.usuario?.roles || [];
+    const esAdmin = roles.some(
+      (r: any) =>
+        r === "ADMIN" ||
+        r === "ROLE_ADMIN" ||
+        r?.nombre === "ADMIN" ||
+        r?.nombre === "ROLE_ADMIN"
+    );
+
+    if (esAdmin) {
+      router.push("/dashboard");
+    } else {
+      router.push("/");
+    }
+
+    router.refresh();
+  };
+
+  const registroConGoogle = async (idToken: string) => {
+    const res = await authService.registroConGoogle(idToken);
+
+    setAuth(res.token, res.usuario);
+
+    const roles = res.usuario?.roles || [];
+    const esAdmin = roles.some(
+      (r: any) =>
+        r === "ADMIN" ||
+        r === "ROLE_ADMIN" ||
+        r?.nombre === "ADMIN" ||
+        r?.nombre === "ROLE_ADMIN"
+    );
+
+    if (esAdmin) {
+      router.push("/dashboard");
+    } else {
+      router.push("/");
+    }
+
+    router.refresh();
+  };  const registro = async (data: RegistroPayload) => {
     await authService.registro(data);
     router.push("/login?verificar=true");
   };
@@ -56,5 +100,5 @@ export function useAuthActions() {
     router.refresh();
   };
 
-  return { login, registro, recuperarClave, confirmarNuevaClave, logout };
+  return { login, loginConGoogle, registro, registroConGoogle, recuperarClave, confirmarNuevaClave, logout };
 }
