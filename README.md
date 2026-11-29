@@ -4,11 +4,12 @@ Plataforma tecnológica diseñada para registrar y compartir información turís
 
 ## 👥 Equipo de Trabajo (Scrum Team)
 
-| Rol               | Nombre                        |
-| :---------------- | :---------------------------- |
-| **Product Owner** | Cristian Alberto Díaz García  |
-| **Scrum Master**  | Sebastian Hurtado             |
-| **Developer**     | Javier Andrés Salazar Escobar |
+| Rol               | Nombre                            |
+| :---------------- | :-------------------------------- |
+| **Product Owner** | Cristian Alberto Díaz García      |
+| **Scrum Master**  | Sebastian Hurtado                 |
+| **Developer**     | Javier Andrés Salazar Escobar     |
+| **Developer**     | José Fernando Sinisterra Ibarguen |
 
 ## 🚀 Gestión del Proyecto
 
@@ -18,13 +19,13 @@ Para dar seguimiento a nuestras tareas, historias de usuario y sprints, utilizam
 
 ## 🛠️ Stack Tecnológico
 
-| Capa | Tecnología |
-| :--- | :--- |
-| Frontend | Next.js 16 + TypeScript + Tailwind CSS |
-| App móvil | Android nativo: Kotlin + Jetpack Compose (proyecto `App-Movil`) |
-| Backend | Spring Boot 4 + Java 21 |
-| Base de datos | MySQL 9.7 (migraciones con Flyway) |
-| Contenedores | Docker + Docker Compose |
+| Capa          | Tecnología                                                      |
+| :------------ | :-------------------------------------------------------------- |
+| Frontend      | Next.js 16 + TypeScript + Tailwind CSS                          |
+| App móvil     | Android nativo: Kotlin + Jetpack Compose (proyecto `App-Movil`) |
+| Backend       | Spring Boot 4 + Java 21                                         |
+| Base de datos | MySQL 9.7 (migraciones con Flyway)                              |
+| Contenedores  | Docker + Docker Compose                                         |
 
 ## ⚡ Inicio Rápido (desarrollo local)
 
@@ -44,6 +45,7 @@ docker compose up -d --build
 | Swagger UI  | http://localhost:8080/swagger-ui.html |
 
 Para más detalles de cada servicio:
+
 - [Documentación del Backend](./backend/README.md) — endpoints, migraciones, variables y seguridad
 - [Documentación del Frontend](./frontend/README.md)
 - App móvil: README del proyecto `App-Movil`
