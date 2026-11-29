@@ -61,6 +61,7 @@ jobs:
           tags: ${{ steps.prep.outputs.image_frontend }}
           build-args: |
             NEXT_PUBLIC_API_URL=${{ secrets.API_URL }}
+            NEXT_PUBLIC_GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}
             INTERNAL_BACKEND_URL=http://backend:8080
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -76,6 +77,15 @@ jobs:
       - name: Checkout del código
         uses: actions/checkout@v5
 
+      - name: Crear directorio de despliegue en el VPS
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            mkdir -p "$HOME/turatrip"
+
       - name: Copiar docker-compose al VPS vía SCP
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -83,7 +93,7 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
           source: "docker-compose.prod.yml"
-          target: "/var/www/seminario1/turatrip"
+          target: "~/turatrip"
 
       - name: Desplegar en el VPS por SSH
         uses: appleboy/ssh-action@v1.0.3
@@ -109,23 +119,17 @@ jobs:
           UPLOADS_DIR: ${{ secrets.UPLOADS_DIR }}
           MAX_FILE_SIZE: ${{ secrets.MAX_FILE_SIZE }}
           MAX_REQUEST_SIZE: ${{ secrets.MAX_REQUEST_SIZE }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           IMAGE_BACKEND: ${{ needs.build-and-push.outputs.image_backend }}
           IMAGE_FRONTEND: ${{ needs.build-and-push.outputs.image_frontend }}
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
-          envs: GH_ACTOR,GH_TOKEN,DB_ROOT_PASSWORD,DB_NAME,DB_URL,DB_USERNAME,DB_PASSWORD,DB_DRIVER,HIBERNATE_DIALECT,JPA_DDL_AUTO,JWT_SECRET,JWT_EXPIRATION_MS,API_URL,FRONTEND_URL,SMTP_HOST,SMTP_PORT,SMTP_USERNAME,SMTP_PASSWORD,UPLOADS_DIR,MAX_FILE_SIZE,MAX_REQUEST_SIZE,IMAGE_BACKEND,IMAGE_FRONTEND
+          envs: GH_ACTOR,GH_TOKEN,DB_ROOT_PASSWORD,DB_NAME,DB_URL,DB_USERNAME,DB_PASSWORD,DB_DRIVER,HIBERNATE_DIALECT,JPA_DDL_AUTO,JWT_SECRET,JWT_EXPIRATION_MS,API_URL,FRONTEND_URL,SMTP_HOST,SMTP_PORT,SMTP_USERNAME,SMTP_PASSWORD,UPLOADS_DIR,MAX_FILE_SIZE,MAX_REQUEST_SIZE,GOOGLE_CLIENT_ID,NEXT_PUBLIC_GOOGLE_CLIENT_ID,IMAGE_BACKEND,IMAGE_FRONTEND
           script: |
-            cd /var/www/seminario1/turatrip
-
-            # Configurar entorno de Docker Rootless
-            export XDG_RUNTIME_DIR="/run/user/$(id -u)"
-            if [ -S "$XDG_RUNTIME_DIR/docker.sock" ]; then
-              export DOCKER_HOST="unix://$XDG_RUNTIME_DIR/docker.sock"
-            elif [ -S "$HOME/.docker/run/docker.sock" ]; then
-              export DOCKER_HOST="unix://$HOME/.docker/run/docker.sock"
-            fi
+            cd "$HOME/turatrip"
 
             echo "=== 1. GENERANDO ARCHIVO .ENV SEGURO Y CLEAN ==="
             python3 -c "
@@ -137,6 +141,7 @@ jobs:
                 'JWT_SECRET', 'JWT_EXPIRATION_MS', 'API_URL', 'FRONTEND_URL',
                 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USERNAME', 'SMTP_PASSWORD',
                 'UPLOADS_DIR', 'MAX_FILE_SIZE', 'MAX_REQUEST_SIZE',
+                'GOOGLE_CLIENT_ID', 'NEXT_PUBLIC_GOOGLE_CLIENT_ID',
                 'IMAGE_BACKEND', 'IMAGE_FRONTEND'
             ]
 

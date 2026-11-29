@@ -17,6 +17,23 @@ export const authService = {
     return res.data;
   },
 
+  async loginConGoogle(idToken: string) {
+    const res = await apiClient.post("/v1/auth/google", { idToken });
+    return res.data;
+  },
+
+  async registroConGoogle(idToken: string) {
+    const res = await apiClient.post("/v1/auth/google/registro", { idToken });
+    return res.data;
+  },
+
+  async registroWithGoogle(idToken: string) {
+    return this.registroConGoogle(idToken);
+  },
+  // Alias en inglés para compatibilidad con otros consumidores.
+  async loginWithGoogle(idToken: string) {
+    return this.loginConGoogle(idToken);
+  },
   async registro(payload: RegistroPayload) {
     const res = await apiClient.post("/v1/auth/registro", payload);
     return res.data;

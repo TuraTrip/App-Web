@@ -10,7 +10,7 @@ import { Eye, EyeOff, Loader2 } from "lucide-react";
 import axios from "axios";
 import { useAuthActions } from "@/hooks/useAuthActions";
 import { Field, inputClass } from "@/components/ui/FormField";
-
+import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
 const schema = z.object({
   correo: z.string().email("Ingresa un email válido"),
   clave: z.string().min(8, "La contraseña debe tener al menos 8 caracteres"),
@@ -150,6 +150,15 @@ function LoginFormContent() {
         </button>
       </form>
 
+      <div className="flex items-center gap-3 w-full">
+        <div className="flex-1 h-px bg-[hsl(174_20%_88%)] dark:bg-[hsl(210_15%_20%)]" />
+        <span className="text-xs text-[hsl(210_10%_52%)]">
+          o continúa con
+        </span>
+        <div className="flex-1 h-px bg-[hsl(174_20%_88%)] dark:bg-[hsl(210_15%_20%)]" />
+      </div>
+
+      <GoogleAuthButton mode="login" />
       <p className="text-center text-sm text-[hsl(210_10%_52%)]">
         ¿Aún no tienes cuenta?{" "}
         <Link
