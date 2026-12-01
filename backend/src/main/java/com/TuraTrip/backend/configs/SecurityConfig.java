@@ -65,8 +65,9 @@ public class SecurityConfig {
                 // Validación de la sesión vigente: va ANTES del comodín /auth/** para exigir token.
                 .requestMatchers(GET, "/api/v1/auth/sesion").authenticated()
                 .requestMatchers("/api/v1/auth/**").permitAll()
-                // Manifiesto público de descargas de las apps móviles.
+                // Manifiesto público de descargas de las apps móviles (y cualquier subruta pública).
                 .requestMatchers(GET, "/api/v1/descargas").permitAll()
+                .requestMatchers("/api/v1/descargas/**").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                 .requestMatchers("/uploads/**").permitAll()
                 // Binarios APK/AAB de las apps móviles (usuarios y empresas).

@@ -99,7 +99,7 @@ public class DescargaService {
         Path elegido = archivo.get();
         return new DescargaAppResponse(
                 app.id(), nombre, descripcion, version, plataformas, formatos,
-                "/" + RUTA_DESCARGAS + "/" + elegido.getFileName(),
+                "/api/v1/descargas/archivo/" + elegido.getFileName(),
                 true,
                 tamanoDe(elegido),
                 fechaDe(elegido));
