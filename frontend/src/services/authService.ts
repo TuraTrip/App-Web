@@ -12,6 +12,16 @@ export interface RegistroPayload {
 }
 
 export const authService = {
+  /**
+   * Valida el token vigente contra el backend: devuelve el usuario autenticado
+   * o lanza 401 si la sesión ya no es válida. Sirve tanto para la web como
+   * para las apps Kotlin al arrancar con un token guardado.
+   */
+  async sesion() {
+    const res = await apiClient.get("/v1/auth/sesion");
+    return res.data;
+  },
+
   async login(payload: LoginPayload) {
     const res = await apiClient.post("/v1/auth/login", payload);
     return res.data;

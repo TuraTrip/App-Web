@@ -46,6 +46,10 @@ services:
       - "127.0.0.1:8088:8080"
     volumes:
       - uploads_data_prod:${UPLOADS_DIR}
+      # APK/AAB de las apps móviles (usuarios y empresas) que sirve /descargas/**.
+      # Bind mount para que el job "publicar-en-servidor" del pipeline móvil pueda
+      # copiar los binarios por SSH directamente a esta ruta del host.
+      - ${DOWNLOADS_HOST_DIR:-/opt/turatrip-downloads}:/app/downloads
     environment:
       DB_URL: ${DB_URL}
       DB_USERNAME: ${DB_USERNAME}
@@ -62,6 +66,7 @@ services:
       SMTP_USERNAME: ${SMTP_USERNAME}
       SMTP_PASSWORD: ${SMTP_PASSWORD}
       UPLOADS_DIR: ${UPLOADS_DIR}
+      DOWNLOADS_DIR: ${DOWNLOADS_DIR:-/app/downloads}
       API_URL: ${API_URL}
       MAX_FILE_SIZE: ${MAX_FILE_SIZE}
       MAX_REQUEST_SIZE: ${MAX_REQUEST_SIZE}

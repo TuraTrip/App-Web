@@ -1,5 +1,6 @@
 package com.TuraTrip.backend.configs;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -44,6 +45,10 @@ public class SecurityConfig {
     @Value("${app.frontend-url}")
     private String frontendUrl;
 
+    /** Orígenes adicionales (p. ej. dominio de QA), separados por coma. */
+    @Value("${app.cors.allowed-origins:}")
+    private String[] origenesExtra;
+
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
@@ -57,9 +62,15 @@ public class SecurityConfig {
                 // El reenvío interno a /error no lleva el token: si se exigiera sesión, un 404 de
                 // un usuario con sesión válida se convertiría en 401 y lo sacaría de la cuenta.
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                // Validación de la sesión vigente: va ANTES del comodín /auth/** para exigir token.
+                .requestMatchers(GET, "/api/v1/auth/sesion").authenticated()
                 .requestMatchers("/api/v1/auth/**").permitAll()
+                // Manifiesto público de descargas de las apps móviles.
+                .requestMatchers(GET, "/api/v1/descargas").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                 .requestMatchers("/uploads/**").permitAll()
+                // Binarios APK/AAB de las apps móviles (usuarios y empresas).
+                .requestMatchers("/descargas/**").permitAll()
                 .requestMatchers(GET, "/api/v1/usuarios/perfil/*").permitAll()
                 .requestMatchers(GET, "/api/v1/usuarios/perfil/{id:\\d+}").permitAll()
                 .requestMatchers(GET, "/api/v1/categorias").permitAll()
@@ -83,7 +94,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of(frontendUrl));
+        config.setAllowedOrigins(origenesPermitidos());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         // Se definen explícitamente las cabeceras permitidas y expuestas para evitar roces con credentials
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "Accept"));
@@ -93,6 +104,28 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
+    }
+
+    /**
+     * Orígenes permitidos: siempre el del frontend configurado en {@code app.frontend-url}
+     * más los extra declarados en {@code app.cors.allowed-origins} (separados por coma).
+     * Nunca se usa {@code *}: las peticiones llevan credenciales.
+     */
+    private List<String> origenesPermitidos() {
+        LinkedHashSet<String> origenes = new LinkedHashSet<>();
+
+        if (frontendUrl != null && !frontendUrl.isBlank()) {
+            origenes.add(frontendUrl.trim());
+        }
+        if (origenesExtra != null) {
+            for (String origen : origenesExtra) {
+                if (origen != null && !origen.isBlank()) {
+                    origenes.add(origen.trim());
+                }
+            }
+        }
+
+        return List.copyOf(origenes);
     }
 
     @Bean
