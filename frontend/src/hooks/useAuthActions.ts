@@ -1,4 +1,5 @@
 import { useRouter } from "next/navigation";
+import { useCallback } from "react";
 import { useAuthStore } from "@/store/authStore";
 import {
   authService,
@@ -37,51 +38,59 @@ export function useAuthActions() {
     router.refresh();
   };
 
-  const loginConGoogle = async (idToken: string) => {
-    const res = await authService.loginConGoogle(idToken);
+  const loginConGoogle = useCallback(
+    async (idToken: string) => {
+      const res = await authService.loginConGoogle(idToken);
 
-    setAuth(res.token, res.usuario);
+      setAuth(res.token, res.usuario);
 
-    const roles = res.usuario?.roles || [];
-    const esAdmin = roles.some(
-      (r: any) =>
-        r === "ADMIN" ||
-        r === "ROLE_ADMIN" ||
-        r?.nombre === "ADMIN" ||
-        r?.nombre === "ROLE_ADMIN"
-    );
+      const roles = res.usuario?.roles || [];
+      const esAdmin = roles.some(
+        (r: any) =>
+          r === "ADMIN" ||
+          r === "ROLE_ADMIN" ||
+          r?.nombre === "ADMIN" ||
+          r?.nombre === "ROLE_ADMIN"
+      );
 
-    if (esAdmin) {
-      router.push("/dashboard");
-    } else {
-      router.push("/");
-    }
+      if (esAdmin) {
+        router.push("/dashboard");
+      } else {
+        router.push("/");
+      }
 
-    router.refresh();
-  };
+      router.refresh();
+    },
+    [router, setAuth]
+  );
 
-  const registroConGoogle = async (idToken: string) => {
-    const res = await authService.registroConGoogle(idToken);
+  const registroConGoogle = useCallback(
+    async (idToken: string) => {
+      const res = await authService.registroConGoogle(idToken);
 
-    setAuth(res.token, res.usuario);
+      setAuth(res.token, res.usuario);
 
-    const roles = res.usuario?.roles || [];
-    const esAdmin = roles.some(
-      (r: any) =>
-        r === "ADMIN" ||
-        r === "ROLE_ADMIN" ||
-        r?.nombre === "ADMIN" ||
-        r?.nombre === "ROLE_ADMIN"
-    );
+      const roles = res.usuario?.roles || [];
+      const esAdmin = roles.some(
+        (r: any) =>
+          r === "ADMIN" ||
+          r === "ROLE_ADMIN" ||
+          r?.nombre === "ADMIN" ||
+          r?.nombre === "ROLE_ADMIN"
+      );
 
-    if (esAdmin) {
-      router.push("/dashboard");
-    } else {
-      router.push("/");
-    }
+      if (esAdmin) {
+        router.push("/dashboard");
+      } else {
+        router.push("/");
+      }
 
-    router.refresh();
-  };  const registro = async (data: RegistroPayload) => {
+      router.refresh();
+    },
+    [router, setAuth]
+  );
+
+  const registro = async (data: RegistroPayload) => {
     await authService.registro(data);
     router.push("/login?verificar=true");
   };

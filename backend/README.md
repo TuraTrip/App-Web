@@ -87,6 +87,7 @@ Las migraciones están en `src/main/resources/db/migration` y **Flyway las aplic
 | `V10` | Tabla `publicacion_imagenes` (hasta 10 fotos por publicación); las fotos existentes se migran |
 | `V11` | Tabla `guardados` (privados) |
 | `V12` | Tabla `denuncias`; columnas `oculta` (publicaciones) y `oculto` (comentarios) |
+| `V13` | Tipos `PUBLICACION` y `EXPERIENCIA`, datos de experiencia y tabla de valoraciones únicas por usuario |
 
 > ⚠️ Nunca cambies una migración que ya se aplicó en algún servidor: Flyway compara su checksum
 > y el backend no arranca. Para cambiar el esquema, crea la siguiente (`V13__...`).
@@ -114,6 +115,7 @@ sesión, pero con token la respuesta incluye datos del usuario (si le gusta, si 
 | :--- | :--- | :--- | :--- |
 | `POST` | `/auth/registro` | ❌ Público | Registro de usuario con rol USUARIO |
 | `POST` | `/auth/login` | ❌ Público | Devuelve el token JWT |
+| `POST` | `/auth/google`, `/auth/google/registro` | ❌ Público | Crea la cuenta con el nombre y foto de Google la primera vez; conserva el perfil personalizado en inicios posteriores |
 | `GET` | `/auth/verificar?token=` | ❌ Público | Verifica la cuenta con el enlace del correo |
 | `POST` | `/auth/reenviar-verificacion` | ❌ Público | Reenvía el correo de verificación |
 | `POST` | `/auth/restablecer-clave/solicitar`, `/confirmar` | ❌ Público | Cambio de contraseña por correo |
@@ -131,13 +133,15 @@ sesión, pero con token la respuesta incluye datos del usuario (si le gusta, si 
 | `GET` | `/publicaciones/mias` | ✅ | Del usuario de la sesión |
 | `GET` | `/publicaciones/siguiendo` | ✅ | De las cuentas que sigue |
 | `GET` | `/publicaciones/me-gusta`, `/guardadas` | ✅ | Con "me gusta" / guardadas por el usuario |
-| `POST` | `/publicaciones` (multipart) | ✅ | Parte `publicacion` (JSON) + 1 a 10 partes `archivos`. Acepta también una sola `archivo` (compatibilidad con la web) |
+| `POST` | `/publicaciones` (multipart) | ✅ | Parte `publicacion` (JSON) + 1 a 10 partes `archivos`. Para experiencias envía `tipo: "EXPERIENCIA"`, `precioPorPersona`, `duracion` y `contactoReserva`; `tipo` omitido conserva compatibilidad como publicación normal |
 | `PUT` | `/publicaciones/{id}` (JSON) | ✅ Autor | Edita título, descripción, categoría y ubicación (la usa la app) |
 | `PUT` | `/publicaciones/{id}` (multipart) | ✅ Autor | Parte `publicacion` (JSON) y, opcional, `archivo`: la foto nueva reemplaza la portada (la usa la web) |
 | `PUT` | `/publicaciones/{id}/imagenes` (multipart) | ✅ Autor | Parte `orden` (JSON: ids que se conservan y `"nueva:N"`) + `archivos` nuevos. Borra del disco las fotos quitadas |
 | `DELETE` | `/publicaciones/{id}` | ✅ Autor/admin | Borra la publicación y sus fotos |
 | `POST` / `DELETE` | `/publicaciones/{id}/me-gusta` | ✅ | Da o quita "me gusta"; devuelve el total |
 | `POST` / `DELETE` | `/publicaciones/{id}/guardar` | ✅ | Guarda o quita de guardados (privado) |
+| `PUT` | `/publicaciones/{id}/valoracion` | ✅ | Crea o actualiza la calificación propia (JSON: `{"calificacion": 1..5}`); devuelve promedio, total y calificación propia |
+| `DELETE` | `/publicaciones/{id}/valoracion` | ✅ | Quita la calificación propia y devuelve el resumen actualizado |
 | `GET` / `POST` | `/publicaciones/{id}/comentarios` | Público / ✅ | Lista o crea comentarios |
 | `PUT` | `/publicaciones/{id}/comentarios/{cid}` | ✅ Autor | Edita el comentario |
 | `DELETE` | `/publicaciones/{id}/comentarios/{cid}` | ✅ | Su autor, el autor de la publicación o un admin |

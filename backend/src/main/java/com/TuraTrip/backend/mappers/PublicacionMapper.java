@@ -23,6 +23,9 @@ public interface PublicacionMapper {
     @Mapping(target = "categoriaNombre", expression = "java(publicacion.getCategoria() != null ? publicacion.getCategoria().getNombre() : null)")
     // Recién creada, la fórmula aún no se ha evaluado y llega en null.
     @Mapping(target = "totalMeGusta", expression = "java(publicacion.getTotalMeGusta() != null ? publicacion.getTotalMeGusta() : 0L)")
+    @Mapping(target = "calificacionPromedio", constant = "0.0")
+    @Mapping(target = "totalValoraciones", constant = "0L")
+    @Mapping(target = "miCalificacion", ignore = true)
     // Dependen de quién pregunta: los completa PublicacionServiceImpl con conInteraccion().
     @Mapping(target = "meGusta", constant = "false")
     @Mapping(target = "guardado", constant = "false")

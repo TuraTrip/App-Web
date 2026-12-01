@@ -164,6 +164,18 @@ public class GlobalExceptionHandler {
             .body(Map.of("error", ex.getMessage()));
     }
 
+    @ExceptionHandler(PublicacionNoEsExperienciaException.class)
+    public ResponseEntity<Map<String, String>> handlePublicacionNoEsExperiencia(PublicacionNoEsExperienciaException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+            .body(Map.of("error", ex.getMessage()));
+    }
+
+    @ExceptionHandler(DatosExperienciaInvalidosException.class)
+    public ResponseEntity<Map<String, String>> handleDatosExperienciaInvalidos(DatosExperienciaInvalidosException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+            .body(Map.of("error", ex.getMessage()));
+    }
+
     @ExceptionHandler(GoogleAuthException.class)
     public ResponseEntity<Map<String, String>> handleGoogleAuth(GoogleAuthException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)

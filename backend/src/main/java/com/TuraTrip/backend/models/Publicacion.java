@@ -9,6 +9,7 @@ import lombok.Setter;
 import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.SQLRestriction;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +32,20 @@ public class Publicacion {
 
     @Column(nullable = false, length = 1000)
     private String descripcion;
+
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo", nullable = false, length = 20)
+    private TipoPublicacion tipo = TipoPublicacion.PUBLICACION;
+
+    @Column(name = "precio_por_persona", precision = 12, scale = 2)
+    private BigDecimal precioPorPersona;
+
+    @Column(name = "duracion", length = 100)
+    private String duracion;
+
+    @Column(name = "contacto_reserva", length = 500)
+    private String contactoReserva;
 
     @Column(nullable = false, length = 500)
     private String imagen;

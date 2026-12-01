@@ -2,8 +2,12 @@ package com.TuraTrip.backend.dtos.request;
 
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import com.TuraTrip.backend.models.TipoPublicacion;
+
+import java.math.BigDecimal;
 
 /**
  * Datos de una publicación. Se usa al crearla (parte JSON del multipart) y al editarla
@@ -29,6 +33,18 @@ public record PublicacionRequest(
 
     @DecimalMin(value = "-180.0", message = "Longitud inválida")
     @DecimalMax(value = "180.0", message = "Longitud inválida")
-    Double longitud
+    Double longitud,
+
+    TipoPublicacion tipo,
+
+    @DecimalMin(value = "0.0", message = "El precio por persona no puede ser negativo")
+    @Digits(integer = 10, fraction = 2, message = "El precio debe tener hasta 10 enteros y 2 decimales")
+    BigDecimal precioPorPersona,
+
+    @Size(max = 100, message = "La duración no puede exceder 100 caracteres")
+    String duracion,
+
+    @Size(max = 500, message = "El contacto de reserva no puede exceder 500 caracteres")
+    String contactoReserva
 
 ) {}
