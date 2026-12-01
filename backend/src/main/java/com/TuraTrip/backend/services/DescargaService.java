@@ -23,7 +23,6 @@ import com.TuraTrip.backend.dtos.response.DescargasResponse;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -37,7 +36,6 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class DescargaService {
 
     /** Nombre del archivo de metadatos opcional que genera el pipeline móvil. */
@@ -60,7 +58,7 @@ public class DescargaService {
                             + "y mide el impacto de tu negocio.")
     );
 
-    private final ObjectMapper objectMapper;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Value("${app.downloads-dir:/app/downloads}")
     private String downloadsDir;

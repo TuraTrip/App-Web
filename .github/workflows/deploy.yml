@@ -117,6 +117,9 @@ jobs:
           SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           UPLOADS_DIR: ${{ secrets.UPLOADS_DIR }}
+          DOWNLOADS_DIR: ${{ secrets.DOWNLOADS_DIR || '/app/downloads' }}
+          DOWNLOADS_HOST_DIR: ${{ secrets.DOWNLOADS_HOST_DIR || '/opt/turatrip-downloads' }}
+          CORS_ALLOWED_ORIGINS: ${{ secrets.CORS_ALLOWED_ORIGINS || '' }}
           MAX_FILE_SIZE: ${{ secrets.MAX_FILE_SIZE }}
           MAX_REQUEST_SIZE: ${{ secrets.MAX_REQUEST_SIZE }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
@@ -127,20 +130,22 @@ jobs:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
-          envs: GH_ACTOR,GH_TOKEN,DB_ROOT_PASSWORD,DB_NAME,DB_URL,DB_USERNAME,DB_PASSWORD,DB_DRIVER,HIBERNATE_DIALECT,JPA_DDL_AUTO,JWT_SECRET,JWT_EXPIRATION_MS,API_URL,FRONTEND_URL,SMTP_HOST,SMTP_PORT,SMTP_USERNAME,SMTP_PASSWORD,UPLOADS_DIR,MAX_FILE_SIZE,MAX_REQUEST_SIZE,GOOGLE_CLIENT_ID,NEXT_PUBLIC_GOOGLE_CLIENT_ID,IMAGE_BACKEND,IMAGE_FRONTEND
+          envs: GH_ACTOR,GH_TOKEN,DB_ROOT_PASSWORD,DB_NAME,DB_URL,DB_USERNAME,DB_PASSWORD,DB_DRIVER,HIBERNATE_DIALECT,JPA_DDL_AUTO,JWT_SECRET,JWT_EXPIRATION_MS,API_URL,FRONTEND_URL,SMTP_HOST,SMTP_PORT,SMTP_USERNAME,SMTP_PASSWORD,UPLOADS_DIR,DOWNLOADS_DIR,DOWNLOADS_HOST_DIR,CORS_ALLOWED_ORIGINS,MAX_FILE_SIZE,MAX_REQUEST_SIZE,GOOGLE_CLIENT_ID,NEXT_PUBLIC_GOOGLE_CLIENT_ID,IMAGE_BACKEND,IMAGE_FRONTEND
           script: |
             cd "$HOME/turatrip"
 
             echo "=== 1. GENERANDO ARCHIVO .ENV SEGURO Y CLEAN ==="
             python3 -c "
             import os
+            import shlex
 
             vars_list = [
                 'COMPOSE_FILE', 'DB_ROOT_PASSWORD', 'DB_NAME', 'DB_URL', 'DB_USERNAME',
                 'DB_PASSWORD', 'DB_DRIVER', 'HIBERNATE_DIALECT', 'JPA_DDL_AUTO',
                 'JWT_SECRET', 'JWT_EXPIRATION_MS', 'API_URL', 'FRONTEND_URL',
                 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USERNAME', 'SMTP_PASSWORD',
-                'UPLOADS_DIR', 'MAX_FILE_SIZE', 'MAX_REQUEST_SIZE',
+                'UPLOADS_DIR', 'DOWNLOADS_DIR', 'DOWNLOADS_HOST_DIR', 'CORS_ALLOWED_ORIGINS',
+                'MAX_FILE_SIZE', 'MAX_REQUEST_SIZE',
                 'GOOGLE_CLIENT_ID', 'NEXT_PUBLIC_GOOGLE_CLIENT_ID',
                 'IMAGE_BACKEND', 'IMAGE_FRONTEND'
             ]
@@ -150,7 +155,7 @@ jobs:
             with open('.env', 'w') as f:
                 for v in vars_list:
                     val = os.environ.get(v, '').replace('\r', '').replace('\n', '').strip()
-                    f.write(f'{v}={val}\n')
+                    f.write(f'{v}={shlex.quote(val)}\n')
             "
             chmod 600 .env
             set -a; source .env; set +a
