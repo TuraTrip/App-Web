@@ -131,9 +131,7 @@ public class UsuarioServiceImpl implements UsuarioService {
         Usuario usuario;
         if (existente.isPresent()) {
             usuario = existente.get();
-            // Actualizamos datos básicos del perfil con la info de Google.
-            if (nombre != null && !nombre.isBlank()) usuario.setNombre(nombre);
-            if (foto != null) usuario.setFotoPerfil(foto);
+            // Google solo inicializa nombre y foto al crear la cuenta; los cambios del perfil se conservan.
             usuario.setHabilitado(true);
             usuario = usuarioRepository.save(usuario);
         } else {

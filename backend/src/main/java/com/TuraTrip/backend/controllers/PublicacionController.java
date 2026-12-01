@@ -1,6 +1,7 @@
 package com.TuraTrip.backend.controllers;
 
 import com.TuraTrip.backend.dtos.request.PublicacionRequest;
+import com.TuraTrip.backend.dtos.request.ValoracionExperienciaRequest;
 import com.TuraTrip.backend.dtos.response.GuardadoResponse;
 import com.TuraTrip.backend.dtos.response.MeGustaResponse;
 import com.TuraTrip.backend.dtos.response.PublicacionResponse;
@@ -101,6 +102,24 @@ public class PublicacionController {
     @DeleteMapping("/{id}/me-gusta")
     public ResponseEntity<MeGustaResponse> quitarMeGusta(@PathVariable Long id, Authentication authentication) {
         return ResponseEntity.ok(publicacionService.quitarMeGusta(id, authentication.getName()));
+    }
+
+    @PutMapping("/{id}/valoracion")
+    public ResponseEntity<PublicacionResponse> valorarExperiencia(
+            @PathVariable Long id,
+            Authentication authentication,
+            @Valid @RequestBody ValoracionExperienciaRequest request
+    ) {
+        return ResponseEntity.ok(publicacionService.valorarExperiencia(
+                id, authentication.getName(), request.calificacion()));
+    }
+
+    @DeleteMapping("/{id}/valoracion")
+    public ResponseEntity<PublicacionResponse> quitarValoracionExperiencia(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        return ResponseEntity.ok(publicacionService.quitarValoracionExperiencia(id, authentication.getName()));
     }
 
     /** Edita los datos (no la foto). Solo el autor o un administrador. */

@@ -28,6 +28,8 @@ public interface PublicacionService {
     List<PublicacionResponse> obtenerParaMapa();
     MeGustaResponse darMeGusta(Long id, String correo);
     MeGustaResponse quitarMeGusta(Long id, String correo);
+    PublicacionResponse valorarExperiencia(Long id, String correo, Integer calificacion);
+    PublicacionResponse quitarValoracionExperiencia(Long id, String correo);
     /** Guardados: privados, solo los ve quien los guardó. */
     Page<PublicacionResponse> obtenerGuardadas(String correo, int page, int size);
     GuardadoResponse guardar(Long id, String correo);

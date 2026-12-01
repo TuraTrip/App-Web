@@ -2,6 +2,8 @@ package com.TuraTrip.backend.dtos.response;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.math.BigDecimal;
+import com.TuraTrip.backend.models.TipoPublicacion;
 
 /**
  * Publicación tal y como la ven los clientes.
@@ -27,6 +29,13 @@ public record PublicacionResponse(
     String direccion,
     Double latitud,
     Double longitud,
+    TipoPublicacion tipo,
+    BigDecimal precioPorPersona,
+    String duracion,
+    String contactoReserva,
+    Double calificacionPromedio,
+    long totalValoraciones,
+    Integer miCalificacion,
     long totalMeGusta,
     boolean meGusta,
     /** Si el usuario de la petición la guardó (privado; sin sesión siempre es false). */
@@ -40,7 +49,16 @@ public record PublicacionResponse(
     public PublicacionResponse conInteraccion(boolean meGusta, boolean guardado) {
         return new PublicacionResponse(
             id, titulo, descripcion, imagen, imagenes, fechaCreacion, autorNombre, autorId, autorFotoPerfil, autorVerificado,
-            categoriaId, categoriaNombre, direccion, latitud, longitud, totalMeGusta, meGusta, guardado, oculta, comentarios
+            categoriaId, categoriaNombre, direccion, latitud, longitud, tipo, precioPorPersona, duracion, contactoReserva,
+            calificacionPromedio, totalValoraciones, miCalificacion, totalMeGusta, meGusta, guardado, oculta, comentarios
+        );
+    }
+
+    public PublicacionResponse conValoracion(double calificacionPromedio, long totalValoraciones, Integer miCalificacion) {
+        return new PublicacionResponse(
+            id, titulo, descripcion, imagen, imagenes, fechaCreacion, autorNombre, autorId, autorFotoPerfil, autorVerificado,
+            categoriaId, categoriaNombre, direccion, latitud, longitud, tipo, precioPorPersona, duracion, contactoReserva,
+            calificacionPromedio, totalValoraciones, miCalificacion, totalMeGusta, meGusta, guardado, oculta, comentarios
         );
     }
 }

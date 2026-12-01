@@ -3,11 +3,43 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuthActions } from "@/hooks/useAuthActions";
 
+interface GoogleCredentialResponse {
+  credential: string;
+}
+
+interface GoogleIdentityApi {
+  accounts: {
+    id: {
+      initialize: (options: {
+        client_id: string;
+        callback: (response: GoogleCredentialResponse) => void;
+      }) => void;
+      renderButton: (
+        parent: HTMLElement,
+        options: {
+          theme: "outline";
+          size: "large";
+          text: "signup_with" | "signin_with";
+          shape: "pill";
+          width: number;
+        }
+      ) => void;
+    };
+  };
+}
+
 declare global {
   interface Window {
-    google?: any;
+    google?: GoogleIdentityApi;
+    __turatripGoogleInitializedClientId?: string;
+    __turatripGoogleCredentialHandler?: (
+      response: GoogleCredentialResponse
+    ) => void;
   }
 }
+
+const GOOGLE_SCRIPT_ID = "google-identity-services";
+const GOOGLE_SCRIPT_URL = "https://accounts.google.com/gsi/client";
 
 interface GoogleAuthButtonProps {
   mode?: "login" | "registro";
@@ -24,38 +56,52 @@ export function GoogleAuthButton({ mode = "login" }: GoogleAuthButtonProps) {
   useEffect(() => {
     if (!clientId || !ref.current) return;
 
-    const script = document.createElement("script");
-    script.src = "https://accounts.google.com/gsi/client";
-    script.async = true;
-    script.defer = true;
+    let cancelled = false;
 
-    script.onload = () => {
-      if (!window.google || !ref.current) return;
+    const handleCredential = async (response: GoogleCredentialResponse) => {
+      setCargando(true);
+      setError(null);
+      try {
+        if (mode === "registro") {
+          await registroConGoogle(response.credential);
+        } else {
+          await loginConGoogle(response.credential);
+        }
+      } catch (err: any) {
+        const mensaje =
+          err?.response?.data?.error ||
+          err?.response?.data?.message ||
+          err?.message ||
+          "No se pudo iniciar sesión con Google. Intenta más tarde.";
+        setError(mensaje);
+      } finally {
+        setCargando(false);
+      }
+    };
 
-      window.google.accounts.id.initialize({
-        client_id: clientId,
-        callback: async (response: { credential: string }) => {
-          setCargando(true);
-          setError(null);
-          try {
-            if (mode === "registro") {
-              await registroConGoogle(response.credential);
-            } else {
-              await loginConGoogle(response.credential);
-            }
-          } catch (err: any) {
-            const mensaje =
-              err?.response?.data?.error ||
-              err?.response?.data?.message ||
-              err?.message ||
-              "No se pudo iniciar sesión con Google. Intenta más tarde.";
-            setError(mensaje);
-          } finally {
-            setCargando(false);
-          }
-        },
-      });
+    window.__turatripGoogleCredentialHandler = handleCredential;
 
+    const initialize = () => {
+      if (cancelled || !window.google || !ref.current) return;
+
+      const initializedClientId =
+        window.__turatripGoogleInitializedClientId;
+      if (initializedClientId && initializedClientId !== clientId) {
+        setError("Google está inicializado con otro cliente. Recarga la página.");
+        return;
+      }
+
+      if (!initializedClientId) {
+        window.google.accounts.id.initialize({
+          client_id: clientId,
+          callback: (response) => {
+            window.__turatripGoogleCredentialHandler?.(response);
+          },
+        });
+        window.__turatripGoogleInitializedClientId = clientId;
+      }
+
+      ref.current.replaceChildren();
       window.google.accounts.id.renderButton(ref.current, {
         theme: "outline",
         size: "large",
@@ -65,10 +111,45 @@ export function GoogleAuthButton({ mode = "login" }: GoogleAuthButtonProps) {
       });
     };
 
-    document.body.appendChild(script);
+    let script = document.getElementById(
+      GOOGLE_SCRIPT_ID
+    ) as HTMLScriptElement | null;
+    const onScriptLoad = () => {
+      if (script) script.dataset.loaded = "true";
+      initialize();
+    };
+    const onScriptError = () => {
+      if (script) script.dataset.failed = "true";
+      setError("No se pudo cargar el servicio de Google.");
+    };
+
+    if (window.google) {
+      initialize();
+    } else if (script?.dataset.loaded === "true") {
+      initialize();
+    } else if (script?.dataset.failed === "true") {
+      onScriptError();
+    } else {
+      if (!script) {
+        script = document.createElement("script");
+        script.id = GOOGLE_SCRIPT_ID;
+        script.src = GOOGLE_SCRIPT_URL;
+        script.async = true;
+        script.defer = true;
+      }
+
+      script.addEventListener("load", onScriptLoad);
+      script.addEventListener("error", onScriptError);
+      if (!script.parentNode) document.head.appendChild(script);
+    }
 
     return () => {
-      if (script.parentNode) script.parentNode.removeChild(script);
+      cancelled = true;
+      if (window.__turatripGoogleCredentialHandler === handleCredential) {
+        window.__turatripGoogleCredentialHandler = undefined;
+      }
+      script?.removeEventListener("load", onScriptLoad);
+      script?.removeEventListener("error", onScriptError);
     };
   }, [clientId, mode, loginConGoogle, registroConGoogle]);
 

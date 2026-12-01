@@ -6,7 +6,9 @@ import com.TuraTrip.backend.dtos.response.MeGustaResponse;
 import com.TuraTrip.backend.dtos.response.PublicacionResponse;
 import com.TuraTrip.backend.exceptions.AccesoNoAutorizadoException;
 import com.TuraTrip.backend.exceptions.ArchivoInvalidoException;
+import com.TuraTrip.backend.exceptions.DatosExperienciaInvalidosException;
 import com.TuraTrip.backend.exceptions.PublicacionNoEncontradaException;
+import com.TuraTrip.backend.exceptions.PublicacionNoEsExperienciaException;
 import com.TuraTrip.backend.exceptions.UsuarioNoEncontradoException;
 import com.TuraTrip.backend.mappers.PublicacionMapper;
 import com.TuraTrip.backend.models.Categoria;
@@ -14,12 +16,15 @@ import com.TuraTrip.backend.models.Guardado;
 import com.TuraTrip.backend.models.MeGusta;
 import com.TuraTrip.backend.models.Publicacion;
 import com.TuraTrip.backend.models.PublicacionImagen;
+import com.TuraTrip.backend.models.TipoPublicacion;
 import com.TuraTrip.backend.models.Usuario;
+import com.TuraTrip.backend.models.ValoracionExperiencia;
 import com.TuraTrip.backend.repositories.CategoriaRepository;
 import com.TuraTrip.backend.repositories.GuardadoRepository;
 import com.TuraTrip.backend.repositories.MeGustaRepository;
 import com.TuraTrip.backend.repositories.PublicacionRepository;
 import com.TuraTrip.backend.repositories.UsuarioRepository;
+import com.TuraTrip.backend.repositories.ValoracionExperienciaRepository;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
@@ -59,6 +64,7 @@ public class PublicacionServiceImpl implements PublicacionService {
     private final CategoriaRepository categoriaRepository;
     private final MeGustaRepository meGustaRepository;
     private final GuardadoRepository guardadoRepository;
+    private final ValoracionExperienciaRepository valoracionExperienciaRepository;
     private final PublicacionMapper publicacionMapper;
     private final StorageService storageService;
     private final UsuarioActual usuarioActual;
@@ -306,6 +312,36 @@ public class PublicacionServiceImpl implements PublicacionService {
     }
 
     @Override
+    @Transactional
+    public PublicacionResponse valorarExperiencia(Long id, String correo, Integer calificacion) {
+        Publicacion publicacion = buscarPublicacion(id);
+        validarEsExperiencia(publicacion);
+        Usuario usuario = buscarUsuario(correo);
+
+        ValoracionExperiencia valoracion = valoracionExperienciaRepository
+                .findByUsuarioIdAndPublicacionId(usuario.getId(), id)
+                .orElseGet(() -> ValoracionExperiencia.builder()
+                        .usuario(usuario)
+                        .publicacion(publicacion)
+                        .fechaCreacion(LocalDateTime.now())
+                        .build());
+        valoracion.setCalificacion(calificacion);
+        valoracionExperienciaRepository.save(valoracion);
+        return aRespuesta(publicacion);
+    }
+
+    @Override
+    @Transactional
+    public PublicacionResponse quitarValoracionExperiencia(Long id, String correo) {
+        Publicacion publicacion = buscarPublicacion(id);
+        validarEsExperiencia(publicacion);
+        Usuario usuario = buscarUsuario(correo);
+        valoracionExperienciaRepository.findByUsuarioIdAndPublicacionId(usuario.getId(), id)
+                .ifPresent(valoracionExperienciaRepository::delete);
+        return aRespuesta(publicacion);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public Page<PublicacionResponse> obtenerGuardadas(String correo, int page, int size) {
         Usuario usuario = buscarUsuario(correo);
@@ -403,11 +439,45 @@ public class PublicacionServiceImpl implements PublicacionService {
         publicacion.setDescripcion(request.descripcion().trim());
         publicacion.setCategoria(resolverCategoria(request.categoria()));
 
+        TipoPublicacion tipo = request.tipo() != null
+                ? request.tipo()
+                : publicacion.getTipo() != null ? publicacion.getTipo() : TipoPublicacion.PUBLICACION;
+        publicacion.setTipo(tipo);
+
+        if (tipo == TipoPublicacion.PUBLICACION) {
+            publicacion.setPrecioPorPersona(null);
+            publicacion.setDuracion(null);
+            publicacion.setContactoReserva(null);
+        } else if (request.tipo() == TipoPublicacion.EXPERIENCIA) {
+            validarDatosExperiencia(request);
+            publicacion.setPrecioPorPersona(request.precioPorPersona());
+            publicacion.setDuracion(request.duracion().trim());
+            publicacion.setContactoReserva(request.contactoReserva().trim());
+        }
+
         boolean conCoordenadas = request.latitud() != null && request.longitud() != null;
         publicacion.setLatitud(conCoordenadas ? request.latitud() : null);
         publicacion.setLongitud(conCoordenadas ? request.longitud() : null);
         publicacion.setDireccion(
                 request.direccion() != null && !request.direccion().isBlank() ? request.direccion().trim() : null);
+    }
+
+    private void validarDatosExperiencia(PublicacionRequest request) {
+        if (request.precioPorPersona() == null) {
+            throw new DatosExperienciaInvalidosException("El precio por persona es obligatorio para una experiencia");
+        }
+        if (request.duracion() == null || request.duracion().isBlank()) {
+            throw new DatosExperienciaInvalidosException("La duración es obligatoria para una experiencia");
+        }
+        if (request.contactoReserva() == null || request.contactoReserva().isBlank()) {
+            throw new DatosExperienciaInvalidosException("El contacto de reserva es obligatorio para una experiencia");
+        }
+    }
+
+    private void validarEsExperiencia(Publicacion publicacion) {
+        if (publicacion.getTipo() != TipoPublicacion.EXPERIENCIA) {
+            throw new PublicacionNoEsExperienciaException("Solo se pueden valorar experiencias");
+        }
     }
 
     /** A diferencia de eliminar, un administrador no puede editar publicaciones ajenas. */
@@ -473,23 +543,51 @@ public class PublicacionServiceImpl implements PublicacionService {
 
     private PublicacionResponse conInteraccion(Publicacion p, Interacciones i) {
         return publicacionMapper.toResponse(p)
-                .conInteraccion(i.meGustan().contains(p.getId()), i.guardadas().contains(p.getId()));
+                .conInteraccion(i.meGustan().contains(p.getId()), i.guardadas().contains(p.getId()))
+                .conValoracion(
+                        i.resumenes().getOrDefault(p.getId(), ResumenValoracion.SIN_VALORACIONES).promedio(),
+                        i.resumenes().getOrDefault(p.getId(), ResumenValoracion.SIN_VALORACIONES).total(),
+                        i.misCalificaciones().get(p.getId()));
     }
 
-    /** Lo que le gusta y lo que guardó quien pregunta, de toda una página. */
-    private record Interacciones(Set<Long> meGustan, Set<Long> guardadas) {}
+    private record ResumenValoracion(double promedio, long total) {
+        private static final ResumenValoracion SIN_VALORACIONES = new ResumenValoracion(0.0, 0);
+    }
 
-    /** Dos consultas por página, no por publicación. Sin sesión, todo vacío. */
+    /** Interacciones y valoraciones del usuario, cargadas por lote para evitar consultas por publicación. */
+    private record Interacciones(
+            Set<Long> meGustan,
+            Set<Long> guardadas,
+            Map<Long, ResumenValoracion> resumenes,
+            Map<Long, Integer> misCalificaciones) {}
+
+    /** Carga interacciones, promedio y calificación propia en consultas por lote. */
     private Interacciones interaccionesDe(Collection<Publicacion> publicaciones) {
-        if (publicaciones.isEmpty()) return new Interacciones(Set.of(), Set.of());
+        if (publicaciones.isEmpty()) return new Interacciones(Set.of(), Set.of(), Map.of(), Map.of());
+        List<Long> ids = publicaciones.stream().map(Publicacion::getId).toList();
+        Map<Long, ResumenValoracion> resumenes = valoracionExperienciaRepository.resumirPorPublicacionIds(ids)
+                .stream()
+                .collect(Collectors.toMap(
+                        ValoracionExperienciaRepository.ResumenValoracionProjection::getPublicacionId,
+                        resumen -> new ResumenValoracion(
+                                resumen.getCalificacionPromedio(),
+                                resumen.getTotalValoraciones())));
+
         return usuarioActual.id()
                 .map(uid -> {
-                    List<Long> ids = publicaciones.stream().map(Publicacion::getId).toList();
+                    Map<Long, Integer> misCalificaciones = valoracionExperienciaRepository
+                            .findValoracionesDeUsuario(uid, ids)
+                            .stream()
+                            .collect(Collectors.toMap(
+                                    ValoracionExperienciaRepository.ValoracionUsuarioProjection::getPublicacionId,
+                                    ValoracionExperienciaRepository.ValoracionUsuarioProjection::getCalificacion));
                     return new Interacciones(
                             meGustaRepository.findIdsConMeGusta(uid, ids),
-                            guardadoRepository.findIdsGuardados(uid, ids));
+                            guardadoRepository.findIdsGuardados(uid, ids),
+                            resumenes,
+                            misCalificaciones);
                 })
-                .orElse(new Interacciones(Set.of(), Set.of()));
+                .orElse(new Interacciones(Set.of(), Set.of(), resumenes, Map.of()));
     }
 
     private Publicacion buscarPublicacion(Long id) {
