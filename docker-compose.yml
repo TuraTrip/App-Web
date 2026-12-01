@@ -38,6 +38,8 @@ services:
       - "8080:8080"
     volumes:
       - uploads_data_dev:/app/uploads
+      # APK/AAB de las apps móviles que sirve el backend en /descargas/**
+      - downloads_data_dev:${DOWNLOADS_DIR:-/app/downloads}
     environment:
       DB_URL: ${DB_URL:-jdbc:mysql://db:3306/turatrip_db_dev}
       DB_USERNAME: ${DB_USERNAME:-root}
@@ -54,6 +56,7 @@ services:
       SMTP_USERNAME: ${SMTP_USERNAME}
       SMTP_PASSWORD: ${SMTP_PASSWORD}
       UPLOADS_DIR: ${UPLOADS_DIR}
+      DOWNLOADS_DIR: ${DOWNLOADS_DIR:-/app/downloads}
       API_URL: ${API_URL}
       MAX_FILE_SIZE: ${MAX_FILE_SIZE}
       MAX_REQUEST_SIZE: ${MAX_REQUEST_SIZE}
@@ -87,6 +90,7 @@ services:
 volumes:
   mysql_data_dev:
   uploads_data_dev:
+  downloads_data_dev:
 
 networks:
   turatrip-net-dev:

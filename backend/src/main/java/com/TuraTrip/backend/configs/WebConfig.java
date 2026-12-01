@@ -14,6 +14,10 @@ public class WebConfig implements WebMvcConfigurer {
     @Value("${app.uploads-dir}")
     private String uploadsDir;
 
+    /** Carpeta con los APK/AAB de las apps móviles (usuarios y empresas). */
+    @Value("${app.downloads-dir:/app/downloads}")
+    private String downloadsDir;
+
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         // Convertimos la ruta física a un URI absoluto compatible con Tomcat
@@ -23,5 +27,15 @@ public class WebConfig implements WebMvcConfigurer {
         // Mapea cualquier ruta que empiece por /uploads/ a la carpeta física raíz
         registry.addResourceHandler("/uploads/**")
                 .addResourceLocations(location);
+
+        // Binarios de las apps móviles publicados por el pipeline del repo App-Movil.
+        // Spring exige que la ubicación termine en "/".
+        registry.addResourceHandler("/descargas/**")
+                .addResourceLocations(carpetaConBarraFinal(downloadsDir));
+    }
+
+    private String carpetaConBarraFinal(String ruta) {
+        String uri = Paths.get(ruta).toAbsolutePath().normalize().toUri().toString();
+        return uri.endsWith("/") ? uri : uri + "/";
     }
 }

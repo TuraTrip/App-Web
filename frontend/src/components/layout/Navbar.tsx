@@ -32,7 +32,7 @@ export default function Navbar() {
     <>
       <nav className="sticky top-0 z-40 border-b border-gray-200 dark:border-slate-800 px-6 py-3 flex justify-between items-center bg-white/80 dark:bg-slate-900/80 backdrop-blur-md shadow-sm">
         <Link
-          href="/"
+          href="/feed"
           className="font-black text-xl text-[hsl(174_72%_40%)] tracking-wider"
         >
           TuraTrip

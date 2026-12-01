@@ -1,4 +1,4 @@
-// app/(main)/page.tsx
+// app/(main)/feed/page.tsx — ruta: /feed (protegida por src/proxy.ts)
 "use client";
 
 import { useEffect, useState, useCallback } from "react";

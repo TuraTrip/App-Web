@@ -51,7 +51,7 @@ export default function DetallePublicacionPage() {
           La publicación no existe o fue eliminada.
         </p>
         <Link
-          href="/"
+          href="/feed"
           className="text-[hsl(174_72%_40%)] font-semibold hover:underline text-sm inline-block"
         >
           Volver al feed principal

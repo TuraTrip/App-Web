@@ -69,6 +69,13 @@ public class JwtTokenFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getServletPath();
+
+        // /sesion sirve para comprobar el token vigente: debe pasar por el filtro.
+        if (path.equals("/api/v1/auth/sesion")) {
+            return false;
+        }
+
+        // El resto de /api/v1/auth (login, registro, recuperación...) es público.
         return path.startsWith("/api/v1/auth");
     }
 }

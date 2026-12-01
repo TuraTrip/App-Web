@@ -44,7 +44,7 @@ export function AdminSidebar() {
       </div>
 
       <Link
-        href="/"
+        href="/feed"
         className="text-xs text-slate-400 hover:text-white transition-colors"
       >
         ← Volver a la app principal
