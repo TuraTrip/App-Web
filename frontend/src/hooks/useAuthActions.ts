@@ -32,7 +32,7 @@ export function useAuthActions() {
     if (esAdmin) {
       router.push("/dashboard");
     } else {
-      router.push("/");
+      router.push("/feed");
     }
 
     router.refresh();
@@ -56,7 +56,7 @@ export function useAuthActions() {
       if (esAdmin) {
         router.push("/dashboard");
       } else {
-        router.push("/");
+        router.push("/feed");
       }
 
       router.refresh();
@@ -82,7 +82,7 @@ export function useAuthActions() {
       if (esAdmin) {
         router.push("/dashboard");
       } else {
-        router.push("/");
+        router.push("/feed");
       }
 
       router.refresh();
